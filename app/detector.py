@@ -201,52 +201,62 @@ class PedestrianDetector:
             raise RuntimeError("模型未正确加载")
     
     def detect_video(self, video_path: str, output_path: str, progress_callback=None) -> Dict[str, Any]:
-        cap = cv2.VideoCapture(video_path)
-        if not cap.isOpened():
-            raise ValueError(f'无法打开视频文件: {video_path}')
+        cap = None
+        out = None
         
-        fps = int(cap.get(cv2.CAP_PROP_FPS))
-        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        
-        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-        out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
-        
-        all_detections = []
-        frame_count = 0
-        
-        while True:
-            ret, frame = cap.read()
-            if not ret:
-                break
+        try:
+            cap = cv2.VideoCapture(video_path)
+            if not cap.isOpened():
+                raise ValueError(f'无法打开视频文件: {video_path}')
             
-            result = self.detect_image(frame)
-            all_detections.append({
-                'frame': frame_count,
-                'count': result['count'],
-                'detections': result['detections']
-            })
+            fps = int(cap.get(cv2.CAP_PROP_FPS))
+            width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
             
-            out.write(result['annotated_image'])
-            frame_count += 1
+            fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+            out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
             
-            if progress_callback:
-                progress = (frame_count / total_frames) * 100 if total_frames > 0 else 0
-                progress_callback(frame_count, total_frames, progress)
+            if not out.isOpened():
+                raise ValueError(f'无法创建输出视频文件: {output_path}')
+            
+            all_detections = []
+            frame_count = 0
+            
+            while True:
+                ret, frame = cap.read()
+                if not ret:
+                    break
+                
+                result = self.detect_image(frame)
+                all_detections.append({
+                    'frame': frame_count,
+                    'count': result['count'],
+                    'detections': result['detections']
+                })
+                
+                out.write(result['annotated_image'])
+                frame_count += 1
+                
+                if progress_callback:
+                    progress = (frame_count / total_frames) * 100 if total_frames > 0 else 0
+                    progress_callback(frame_count, total_frames, progress)
+            
+            total_detections = sum([d['count'] for d in all_detections])
+            avg_detections = total_detections / frame_count if frame_count > 0 else 0
+            
+            return {
+                'total_frames': frame_count,
+                'total_detections': total_detections,
+                'avg_detections_per_frame': round(avg_detections, 2),
+                'fps': fps,
+                'resolution': f'{width}x{height}',
+                'all_detections': all_detections,
+                'output_path': output_path
+            }
         
-        cap.release()
-        out.release()
-        
-        total_detections = sum([d['count'] for d in all_detections])
-        avg_detections = total_detections / frame_count if frame_count > 0 else 0
-        
-        return {
-            'total_frames': frame_count,
-            'total_detections': total_detections,
-            'avg_detections_per_frame': round(avg_detections, 2),
-            'fps': fps,
-            'resolution': f'{width}x{height}',
-            'all_detections': all_detections,
-            'output_path': output_path
-        }
+        finally:
+            if out is not None:
+                out.release()
+            if cap is not None:
+                cap.release()
