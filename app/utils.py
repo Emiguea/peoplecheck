@@ -1,22 +1,24 @@
 import os
 import uuid
-from werkzeug.utils import secure_filename
 from pathlib import Path
 import config
 
+def get_file_extension(filename: str) -> str:
+    return filename.rsplit('.', 1)[1].lower() if '.' in filename else ''
+
 def allowed_file(filename: str) -> bool:
-    return '.' in filename and \
-           filename.rsplit('.', 1)[1].lower() in config.Config.ALLOWED_EXTENSIONS
+    ext = get_file_extension(filename)
+    return ext in config.Config.ALLOWED_EXTENSIONS if ext else False
 
 def generate_unique_filename(original_filename: str) -> str:
-    ext = original_filename.rsplit('.', 1)[1].lower() if '.' in original_filename else ''
+    ext = get_file_extension(original_filename)
     unique_id = uuid.uuid4().hex
     if ext:
         return f'{unique_id}.{ext}'
     return unique_id
 
 def get_file_category(filename: str) -> str:
-    ext = filename.rsplit('.', 1)[1].lower() if '.' in filename else ''
+    ext = get_file_extension(filename)
     image_exts = {'png', 'jpg', 'jpeg'}
     video_exts = {'mp4', 'avi', 'mov', 'mkv'}
     
