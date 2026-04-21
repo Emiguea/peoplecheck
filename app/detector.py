@@ -19,40 +19,59 @@ class PedestrianDetector:
     
     def _load_model(self):
         try:
-            self._load_ultralytics_model()
-            return
+            from ultralytics import YOLO
+            ultralytics_available = True
         except ImportError:
-            pass
-        except Exception as e:
-            print(f"Ultralytics模型加载失败: {e}")
+            ultralytics_available = False
         
+        if ultralytics_available:
+            try:
+                self._load_ultralytics_model()
+                return
+            except Exception as e:
+                print(f"Ultralytics模型加载失败: {e}")
+        
+        print("尝试使用TorchHub加载YOLOv5模型（仅支持YOLOv5）...")
         try:
             self._load_torchhub_model()
             return
         except Exception as e:
             print(f"TorchHub模型加载失败: {e}")
         
-        raise RuntimeError("无法加载YOLO模型。请确保已安装ultralytics库，或检查网络连接。")
+        raise RuntimeError(
+            "无法加载YOLO模型。请确保：\n"
+            "1. 已安装ultralytics库: pip install ultralytics\n"
+            "2. 或检查网络连接以使用TorchHub下载YOLOv5模型"
+        )
     
     def _load_ultralytics_model(self):
         from ultralytics import YOLO
         
         model_path = Path(self.model_name)
-        if not model_path.exists():
-            self.model = YOLO(self.model_name)
-        else:
+        if model_path.exists():
+            print(f"从本地文件加载模型: {model_path}")
             self.model = YOLO(str(model_path))
+        else:
+            print(f"尝试下载模型: {self.model_name}")
+            self.model = YOLO(self.model_name)
         
         self.model.to(self.device)
         self.model_type = 'ultralytics'
         print(f"成功加载Ultralytics YOLO模型: {self.model_name}")
     
     def _load_torchhub_model(self):
-        model_name = 'yolov5s' if 'yolov5' in self.model_name else 'yolov5s'
+        parsed_model = self._parse_model_name(self.model_name)
         
+        if not parsed_model['is_yolov5']:
+            print(f"警告: TorchHub仅支持YOLOv5，请求的模型'{self.model_name}'可能不兼容。")
+            print("将使用默认的'yolov5s'模型。")
+        
+        hub_model_name = parsed_model['hub_name'] or 'yolov5s'
+        
+        print(f"从TorchHub加载YOLOv5模型: {hub_model_name}")
         self.model = torch.hub.load(
             'ultralytics/yolov5',
-            model_name,
+            hub_model_name,
             pretrained=True,
             trust_repo=True
         )
@@ -60,7 +79,36 @@ class PedestrianDetector:
         self.model.to(self.device)
         self.model_type = 'torchhub'
         self.class_names = self.model.names
-        print(f"成功加载TorchHub YOLO模型: {model_name}")
+        print(f"成功加载TorchHub YOLO模型: {hub_model_name}")
+    
+    def _parse_model_name(self, model_name: str) -> dict:
+        model_name_lower = model_name.lower()
+        
+        is_yolov5 = 'yolov5' in model_name_lower
+        is_yolov8 = 'yolov8' in model_name_lower
+        is_custom = model_name.endswith('.pt') or '/' in model_name or '\\' in model_name
+        
+        hub_name = None
+        if is_yolov5:
+            if 'n' in model_name_lower and 'yolov5n' in model_name_lower:
+                hub_name = 'yolov5n'
+            elif 's' in model_name_lower:
+                hub_name = 'yolov5s'
+            elif 'm' in model_name_lower:
+                hub_name = 'yolov5m'
+            elif 'l' in model_name_lower:
+                hub_name = 'yolov5l'
+            elif 'x' in model_name_lower:
+                hub_name = 'yolov5x'
+            else:
+                hub_name = 'yolov5s'
+        
+        return {
+            'is_yolov5': is_yolov5,
+            'is_yolov8': is_yolov8,
+            'is_custom': is_custom,
+            'hub_name': hub_name
+        }
     
     def _detect_ultralytics(self, image: np.ndarray) -> Dict[str, Any]:
         results = self.model.predict(
