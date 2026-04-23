@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多行人检测系统 - PeopleCheck</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 40px 0;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #00ff87, #60efff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            color: #a0a0a0;
+            font-size: 1.1rem;
+        }
+        
+        .main-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .upload-area {
+            border: 3px dashed #4a90d9;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(74, 144, 217, 0.05);
+        }
+        
+        .upload-area:hover {
+            border-color: #60efff;
+            background: rgba(96, 239, 255, 0.1);
+        }
+        
+        .upload-area.dragover {
+            border-color: #00ff87;
+            background: rgba(0, 255, 135, 0.1);
+        }
+        
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+        
+        .upload-text {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .upload-hint {
+            color: #a0a0a0;
+            font-size: 0.9rem;
+        }
+        
+        #file-input {
+            display: none;
+        }
+        
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            display: none;
+        }
+        
+        .file-info.show {
+            display: block;
+        }
+        
+        .file-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .file-category {
+            color: #60efff;
+            font-size: 0.9rem;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #00ff87, #60efff);
+            color: #1a1a2e;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 255, 135, 0.3);
+        }
+        
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .action-bar {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        .progress-section {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .progress-section.show {
+            display: block;
+        }
+        
+        .progress-bar-container {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(45deg, #00ff87, #60efff);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .progress-text {
+            text-align: center;
+            color: #a0a0a0;
+        }
+        
+        .results-section {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .results-section.show {
+            display: block;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, #00ff87, #60efff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .stat-label {
+            margin-top: 10px;
+            color: #a0a0a0;
+        }
+        
+        .detections-list {
+            max-height: 400px;
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            padding: 20px;
+        }
+        
+        .detection-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .detection-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .confidence-badge {
+            background: linear-gradient(45deg, #00ff87, #60efff);
+            color: #1a1a2e;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        
+        .bbox-info {
+            color: #a0a0a0;
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+        
+        .preview-container {
+            text-align: center;
+            margin-top: 30px;
+        }
+        
+        .preview-image {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .video-container {
+            position: relative;
+            max-width: 100%;
+        }
+        
+        .video-container video {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .download-btn {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 25px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 25px;
+            color: #fff;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .download-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .error-message {
+            background: rgba(255, 77, 77, 0.2);
+            border: 1px solid rgba(255, 77, 77, 0.5);
+            border-radius: 10px;
+            padding: 15px;
+            color: #ff4d4d;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 40px;
+        }
+        
+        .feature-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .feature-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(96, 239, 255, 0.3);
+        }
+        
+        .feature-icon {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+        
+        .feature-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .feature-desc {
+            color: #a0a0a0;
+            font-size: 0.9rem;
+        }
+        
+        .density-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .density-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .density-level-badge {
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .density-sparse { background: rgba(0, 255, 0, 0.2); color: #00ff87; border: 2px solid #00ff87; }
+        .density-moderate { background: rgba(0, 165, 255, 0.2); color: #00a5ff; border: 2px solid #00a5ff; }
+        .density-crowded { background: rgba(255, 77, 77, 0.2); color: #ff4d4d; border: 2px solid #ff4d4d; }
+        
+        .grid-container {
+            display: grid;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .grid-cell {
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .grid-cell:hover {
+            transform: scale(1.02);
+        }
+        
+        .grid-cell-sparse { background: rgba(0, 255, 0, 0.1); border: 1px solid rgba(0, 255, 0, 0.3); }
+        .grid-cell-moderate { background: rgba(0, 165, 255, 0.1); border: 1px solid rgba(0, 165, 255, 0.3); }
+        .grid-cell-crowded { background: rgba(255, 77, 77, 0.1); border: 1px solid rgba(255, 77, 77, 0.3); }
+        
+        .grid-count {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .grid-label {
+            font-size: 0.85rem;
+            opacity: 0.8;
+        }
+        
+        .distribution-bar {
+            margin-top: 20px;
+            height: 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            display: flex;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .dist-segment {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+        
+        .dist-segment:hover {
+            filter: brightness(1.2);
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .main-card {
+                padding: 20px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>PeopleCheck</h1>
+            <p class="subtitle">多行人实时检测系统 - 基于YOLOv5与PyTorch</p>
+        </header>
+        
+        <div class="main-card">
+            <div class="upload-area" id="upload-area">
+                <div class="upload-icon">📷</div>
+                <div class="upload-text">拖拽文件到此处或点击上传</div>
+                <div class="upload-hint">支持格式: JPG, PNG, MP4, AVI, MOV, MKV</div>
+                <input type="file" id="file-input" accept="image/*,video/*">
+            </div>
+            
+            <div class="file-info" id="file-info">
+                <div class="file-name" id="file-name"></div>
+                <div class="file-category" id="file-category"></div>
+            </div>
+            
+            <div class="error-message" id="error-message"></div>
+            
+            <div class="action-bar" id="action-bar" style="display: none;">
+                <button class="btn btn-primary" id="detect-btn" onclick="startDetection()">开始检测</button>
+            </div>
+            
+            <div class="progress-section" id="progress-section">
+                <div class="progress-text" id="progress-text">准备中...</div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="results-section" id="results-section">
+            <div class="main-card">
+                <h2 style="margin-bottom: 20px; text-align: center;">检测结果</h2>
+                
+                <div class="stats-grid" id="stats-grid">
+                </div>
+                
+                <div class="detections-list" id="detections-list">
+                </div>
+                
+                <div class="preview-container" id="preview-container">
+                </div>
+            </div>
+        </div>
+        
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon">🚀</div>
+                <div class="feature-title">实时检测</div>
+                <div class="feature-desc">基于YOLOv5模型，实现快速准确的行人检测</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎯</div>
+                <div class="feature-title">高精度识别</div>
+                <div class="feature-desc">特征金字塔网络融合多尺度信息，提升检测精度</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <div class="feature-title">详细统计</div>
+                <div class="feature-desc">输出检测数量、位置坐标及置信度等完整信息</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentFile = null;
+        let currentCategory = null;
+        let progressInterval = null;
+        
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const fileInfo = document.getElementById('file-info');
+        const actionBar = document.getElementById('action-bar');
+        const progressSection = document.getElementById('progress-section');
+        const resultsSection = document.getElementById('results-section');
+        const errorMessage = document.getElementById('error-message');
+        
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            hideError();
+            currentFile = file;
+            
+            document.getElementById('file-name').textContent = `文件名: ${file.name}`;
+            
+            const category = file.type.startsWith('image') ? 'image' : 
+                           file.type.startsWith('video') ? 'video' : 'unknown';
+            currentCategory = category;
+            
+            const categoryText = category === 'image' ? '图像文件' : 
+                                category === 'video' ? '视频文件' : '未知类型';
+            document.getElementById('file-category').textContent = `类型: ${categoryText}`;
+            
+            fileInfo.classList.add('show');
+            actionBar.style.display = 'flex';
+            resultsSection.classList.remove('show');
+        }
+        
+        function hideError() {
+            errorMessage.classList.remove('show');
+        }
+        
+        function showError(msg) {
+            errorMessage.textContent = msg;
+            errorMessage.classList.add('show');
+        }
+        
+        async function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            const response = await fetch('/upload', {
+                method: 'POST',
+                body: formData
+            });
+            
+            return await response.json();
+        }
+        
+        async function startDetection() {
+            if (!currentFile) {
+                showError('请先选择文件');
+                return;
+            }
+            
+            const detectBtn = document.getElementById('detect-btn');
+            detectBtn.disabled = true;
+            detectBtn.textContent = '检测中...';
+            
+            try {
+                const uploadResult = await uploadFile(currentFile);
+                
+                if (!uploadResult.success) {
+                    showError(uploadResult.error || '文件上传失败');
+                    detectBtn.disabled = false;
+                    detectBtn.textContent = '开始检测';
+                    return;
+                }
+                
+                const filename = uploadResult.filename;
+                
+                if (currentCategory === 'image') {
+                    await detectImage(filename);
+                } else if (currentCategory === 'video') {
+                    await detectVideo(filename);
+                }
+                
+            } catch (error) {
+                showError('检测过程中发生错误: ' + error.message);
+            } finally {
+                detectBtn.disabled = false;
+                detectBtn.textContent = '开始检测';
+            }
+        }
+        
+        async function detectImage(filename) {
+            progressSection.classList.add('show');
+            updateProgress(0, '正在检测图像...');
+            
+            const response = await fetch(`/detect/image/${filename}`);
+            const result = await response.json();
+            
+            updateProgress(100, '检测完成');
+            
+            if (result.success) {
+                displayImageResults(result);
+            } else {
+                showError(result.error || '检测失败');
+            }
+            
+            setTimeout(() => {
+                progressSection.classList.remove('show');
+            }, 1000);
+        }
+        
+        async function detectVideo(filename) {
+            progressSection.classList.add('show');
+            updateProgress(0, '正在初始化视频检测...');
+            
+            const response = await fetch(`/detect/video/${filename}`);
+            const result = await response.json();
+            
+            if (!result.success) {
+                showError(result.error || '检测失败');
+                progressSection.classList.remove('show');
+                return;
+            }
+            
+            const sessionId = result.session_id;
+            startProgressPolling(sessionId);
+        }
+        
+        function startProgressPolling(sessionId) {
+            if (progressInterval) {
+                clearInterval(progressInterval);
+            }
+            
+            progressInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/progress/${sessionId}`);
+                    const result = await response.json();
+                    
+                    if (result.status === 'processing') {
+                        updateProgress(result.progress, `正在处理: 第 ${result.frame} 帧 / 共 ${result.total} 帧`);
+                    } else if (result.status === 'completed') {
+                        clearInterval(progressInterval);
+                        updateProgress(100, '检测完成');
+                        displayVideoResults(result.result);
+                        setTimeout(() => {
+                            progressSection.classList.remove('show');
+                        }, 1000);
+                    } else if (result.status === 'error') {
+                        clearInterval(progressInterval);
+                        showError(result.error || '检测失败');
+                        progressSection.classList.remove('show');
+                    } else if (result.status === 'not_found') {
+                        clearInterval(progressInterval);
+                        showError('检测任务未找到');
+                        progressSection.classList.remove('show');
+                    }
+                } catch (error) {
+                    console.error('进度查询失败:', error);
+                }
+            }, 1000);
+        }
+        
+        function updateProgress(percent, text) {
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            document.getElementById('progress-text').textContent = text;
+        }
+        
+        function displayImageResults(result) {
+            const statsGrid = document.getElementById('stats-grid');
+            const density = result.density || {};
+            const densityStats = density.overall_stats || {};
+            
+            let densityBadge = '';
+            if (densityStats.density_level) {
+                const levelClass = `density-${densityStats.density_level}`;
+                densityBadge = `<div class="density-level-badge ${levelClass}">${densityStats.density_label || '未知'}</div>`;
+            }
+            
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${result.count}</div>
+                    <div class="stat-label">检测到的行人数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${result.detections.length > 0 ? (result.detections.reduce((sum, d) => sum + d.confidence, 0) / result.detections.length * 100).toFixed(1) : 0}%</div>
+                    <div class="stat-label">平均置信度</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${densityStats.avg_per_grid || '-'}</div>
+                    <div class="stat-label">平均每区域人数</div>
+                </div>
+                <div class="stat-card">
+                    ${densityBadge}
+                    <div class="stat-label" style="margin-top: 10px;">密度等级</div>
+                </div>
+            `;
+            
+            const detectionsList = document.getElementById('detections-list');
+            
+            let densitySectionHtml = '';
+            if (density.grids && density.grids.length > 0) {
+                const gridConfig = density.grid_config || {rows: 3, cols: 3};
+                const distribution = densityStats.grid_distribution || {};
+                
+                densitySectionHtml = `
+                    <div class="density-section">
+                        <div class="density-header">
+                            <h3 style="margin: 0;">📊 区域密度分布 (${gridConfig.rows}×${gridConfig.cols})</h3>
+                            <div style="color: #a0a0a0; font-size: 0.9rem;">
+                                稀疏: ${distribution.sparse_percent || 0}% | 
+                                适中: ${distribution.moderate_percent || 0}% | 
+                                拥挤: ${distribution.crowded_percent || 0}%
+                            </div>
+                        </div>
+                        
+                        <div class="grid-container" style="grid-template-columns: repeat(${gridConfig.cols}, 1fr);">
+                            ${density.grids.map(grid => `
+                                <div class="grid-cell grid-cell-${grid.level}" title="区域 #${grid.grid_id}: ${grid.count}人, 密度等级: ${grid.level_label}">
+                                    <div class="grid-count">${grid.count}</div>
+                                    <div class="grid-label">${grid.level_label}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        
+                        <div class="distribution-bar">
+                            <div class="dist-segment" style="width: ${distribution.sparse_percent || 0}%; background: rgba(0, 255, 0, 0.6);">
+                                稀疏 ${distribution.sparse_percent || 0}%
+                            </div>
+                            <div class="dist-segment" style="width: ${distribution.moderate_percent || 0}%; background: rgba(0, 165, 255, 0.6);">
+                                适中 ${distribution.moderate_percent || 0}%
+                            </div>
+                            <div class="dist-segment" style="width: ${distribution.crowded_percent || 0}%; background: rgba(255, 77, 77, 0.6);">
+                                拥挤 ${distribution.crowded_percent || 0}%
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            if (result.detections.length === 0) {
+                detectionsList.innerHTML = '<div style="text-align: center; color: #a0a0a0; padding: 20px;">未检测到行人</div>' + densitySectionHtml;
+            } else {
+                detectionsList.innerHTML = result.detections.slice(0, 10).map((d, i) => `
+                    <div class="detection-item">
+                        <div>
+                            <div><strong>行人 ${i + 1}</strong></div>
+                            <div class="bbox-info">位置: (${d.bbox.x1}, ${d.bbox.y1}) - (${d.bbox.x2}, ${d.bbox.y2})</div>
+                        </div>
+                        <div class="confidence-badge">${(d.confidence * 100).toFixed(1)}%</div>
+                    </div>
+                `).join('') + (result.detections.length > 10 ? '<div style="text-align: center; color: #a0a0a0; padding: 15px;">... 及其他 ' + (result.detections.length - 10) + ' 个检测结果</div>' : '') + densitySectionHtml;
+            }
+            
+            const previewContainer = document.getElementById('preview-container');
+            previewContainer.innerHTML = `
+                <img class="preview-image" src="/output/${result.output_filename}" alt="检测结果">
+                <br>
+                <a href="/output/${result.output_filename}" class="download-btn" download>下载检测结果</a>
+            `;
+            
+            resultsSection.classList.add('show');
+        }
+        
+        function displayVideoResults(result) {
+            const statsGrid = document.getElementById('stats-grid');
+            const densitySummary = result.density_summary || {};
+            
+            let densityBadge = '';
+            if (densitySummary.most_common_level) {
+                const levelClass = `density-${densitySummary.most_common_level}`;
+                densityBadge = `<div class="density-level-badge ${levelClass}">${densitySummary.most_common_label || '未知'}</div>`;
+            }
+            
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${result.total_frames}</div>
+                    <div class="stat-label">总帧数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${result.total_detections}</div>
+                    <div class="stat-label">总检测次数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${result.avg_detections_per_frame}</div>
+                    <div class="stat-label">平均每帧检测数</div>
+                </div>
+                <div class="stat-card">
+                    ${densityBadge}
+                    <div class="stat-label" style="margin-top: 10px;">主要密度等级</div>
+                </div>
+            `;
+            
+            const detectionsList = document.getElementById('detections-list');
+            
+            let densitySectionHtml = '';
+            if (Object.keys(densitySummary).length > 0) {
+                const avgDist = densitySummary.avg_distribution || {};
+                
+                densitySectionHtml = `
+                    <div class="density-section">
+                        <div class="density-header">
+                            <h3 style="margin: 0;">📊 视频密度统计摘要</h3>
+                            <div style="color: #a0a0a0; font-size: 0.9rem;">
+                                平均每区域: ${densitySummary.avg_density_per_frame || '-'} 人
+                            </div>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                            <div style="background: rgba(255, 255, 255, 0.03); padding: 15px; border-radius: 10px;">
+                                <div style="color: #00ff87; font-size: 1.5rem; font-weight: 700;">${avgDist.sparse || 0}%</div>
+                                <div style="color: #a0a0a0; margin-top: 5px;">稀疏区域占比</div>
+                            </div>
+                            <div style="background: rgba(255, 255, 255, 0.03); padding: 15px; border-radius: 10px;">
+                                <div style="color: #00a5ff; font-size: 1.5rem; font-weight: 700;">${avgDist.moderate || 0}%</div>
+                                <div style="color: #a0a0a0; margin-top: 5px;">适中区域占比</div>
+                            </div>
+                            <div style="background: rgba(255, 255, 255, 0.03); padding: 15px; border-radius: 10px;">
+                                <div style="color: #ff4d4d; font-size: 1.5rem; font-weight: 700;">${avgDist.crowded || 0}%</div>
+                                <div style="color: #a0a0a0; margin-top: 5px;">拥挤区域占比</div>
+                            </div>
+                        </div>
+                        
+                        <div class="distribution-bar">
+                            <div class="dist-segment" style="width: ${avgDist.sparse || 0}%; background: rgba(0, 255, 0, 0.6);">
+                                稀疏 ${avgDist.sparse || 0}%
+                            </div>
+                            <div class="dist-segment" style="width: ${avgDist.moderate || 0}%; background: rgba(0, 165, 255, 0.6);">
+                                适中 ${avgDist.moderate || 0}%
+                            </div>
+                            <div class="dist-segment" style="width: ${avgDist.crowded || 0}%; background: rgba(255, 77, 77, 0.6);">
+                                拥挤 ${avgDist.crowded || 0}%
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 15px; color: #a0a0a0; text-align: center; font-size: 0.9rem;">
+                            单帧最高密度: ${densitySummary.max_avg_single_grid || '-'} 人/区域
+                        </div>
+                    </div>
+                `;
+            }
+            
+            detectionsList.innerHTML = `
+                <div style="text-align: center; color: #a0a0a0; padding: 20px;">
+                    视频分辨率: ${result.resolution}<br>
+                    帧率: ${result.fps} FPS<br>
+                    详细检测数据已保存到输出文件，每帧均包含密度分析
+                </div>
+                ${densitySectionHtml}
+            `;
+            
+            const previewContainer = document.getElementById('preview-container');
+            previewContainer.innerHTML = `
+                <div class="video-container">
+                    <video controls>
+                        <source src="/output/${result.output_filename}" type="video/mp4">
+                        您的浏览器不支持视频播放
+                    </video>
+                </div>
+                <a href="/output/${result.output_filename}" class="download-btn" download>下载检测结果视频</a>
+            `;
+            
+            resultsSection.classList.add('show');
+        }
+    </script>
+</body>
+</html>
