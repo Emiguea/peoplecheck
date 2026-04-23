@@ -283,9 +283,12 @@ class PedestrianDetector:
         }
     
     def _get_density_level(self, count: int) -> str:
-        if count < self.density_thresholds['sparse']:
+        sparse_threshold = self.density_thresholds['sparse']
+        moderate_threshold = self.density_thresholds['moderate']
+        
+        if count < sparse_threshold:
             return 'sparse'
-        elif count < self.density_thresholds['moderate']:
+        elif moderate_threshold is not None and count < moderate_threshold:
             return 'moderate'
         else:
             return 'crowded'

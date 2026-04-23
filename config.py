@@ -17,7 +17,7 @@ class Config:
     DENSITY_THRESHOLDS = {
         'sparse': 5,
         'moderate': 15,
-        'crowded': float('inf')
+        'crowded': None
     }
     DENSITY_LEVELS = {
         'sparse': {'label': '稀疏', 'color': (0, 255, 0), 'range': '< 5人/区域'},
