@@ -312,6 +312,7 @@ class DetectionLogger:
         
         where_clause = ''
         params = []
+        subquery_params = []
         
         if start_date or end_date:
             where_clause = 'WHERE '
@@ -326,6 +327,7 @@ class DetectionLogger:
                 params.append(end_date)
             
             where_clause += ' AND '.join(conditions)
+            subquery_params = params.copy()
         
         cursor.execute(f'''
             SELECT 
@@ -341,6 +343,8 @@ class DetectionLogger:
         
         stats = dict(cursor.fetchone())
         
+        all_params_for_subquery = params + subquery_params if subquery_params else params
+        
         cursor.execute(f'''
             SELECT 
                 density_level,
@@ -348,7 +352,7 @@ class DetectionLogger:
                 ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM detection_logs {where_clause}), 1) as percentage
             FROM detection_logs {where_clause}
             GROUP BY density_level
-        ''', params)
+        ''', all_params_for_subquery)
         
         stats['density_distribution'] = [dict(row) for row in cursor.fetchall()]
         
