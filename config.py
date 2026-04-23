@@ -12,6 +12,19 @@ class Config:
     NMS_IOU_THRESHOLD = 0.45
     DETECTION_CLASSES = [0]
     
+    DENSITY_GRID_ROWS = 3
+    DENSITY_GRID_COLS = 3
+    DENSITY_THRESHOLDS = {
+        'sparse': 5,
+        'moderate': 15,
+        'crowded': float('inf')
+    }
+    DENSITY_LEVELS = {
+        'sparse': {'label': '稀疏', 'color': (0, 255, 0), 'range': '< 5人/区域'},
+        'moderate': {'label': '适中', 'color': (0, 165, 255), 'range': '5-15人/区域'},
+        'crowded': {'label': '拥挤', 'color': (0, 0, 255), 'range': '> 15人/区域'}
+    }
+    
     @staticmethod
     def init_app(app):
         os.makedirs(Config.UPLOAD_FOLDER, exist_ok=True)

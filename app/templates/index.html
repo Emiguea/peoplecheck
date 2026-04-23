@@ -343,6 +343,92 @@
             font-size: 0.9rem;
         }
         
+        .density-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .density-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .density-level-badge {
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .density-sparse { background: rgba(0, 255, 0, 0.2); color: #00ff87; border: 2px solid #00ff87; }
+        .density-moderate { background: rgba(0, 165, 255, 0.2); color: #00a5ff; border: 2px solid #00a5ff; }
+        .density-crowded { background: rgba(255, 77, 77, 0.2); color: #ff4d4d; border: 2px solid #ff4d4d; }
+        
+        .grid-container {
+            display: grid;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .grid-cell {
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .grid-cell:hover {
+            transform: scale(1.02);
+        }
+        
+        .grid-cell-sparse { background: rgba(0, 255, 0, 0.1); border: 1px solid rgba(0, 255, 0, 0.3); }
+        .grid-cell-moderate { background: rgba(0, 165, 255, 0.1); border: 1px solid rgba(0, 165, 255, 0.3); }
+        .grid-cell-crowded { background: rgba(255, 77, 77, 0.1); border: 1px solid rgba(255, 77, 77, 0.3); }
+        
+        .grid-count {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .grid-label {
+            font-size: 0.85rem;
+            opacity: 0.8;
+        }
+        
+        .distribution-bar {
+            margin-top: 20px;
+            height: 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            display: flex;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .dist-segment {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+        
+        .dist-segment:hover {
+            filter: brightness(1.2);
+        }
+        
         @media (max-width: 768px) {
             h1 {
                 font-size: 1.8rem;
@@ -620,6 +706,15 @@
         
         function displayImageResults(result) {
             const statsGrid = document.getElementById('stats-grid');
+            const density = result.density || {};
+            const densityStats = density.overall_stats || {};
+            
+            let densityBadge = '';
+            if (densityStats.density_level) {
+                const levelClass = `density-${densityStats.density_level}`;
+                densityBadge = `<div class="density-level-badge ${levelClass}">${densityStats.density_label || '未知'}</div>`;
+            }
+            
             statsGrid.innerHTML = `
                 <div class="stat-card">
                     <div class="stat-value">${result.count}</div>
@@ -629,13 +724,62 @@
                     <div class="stat-value">${result.detections.length > 0 ? (result.detections.reduce((sum, d) => sum + d.confidence, 0) / result.detections.length * 100).toFixed(1) : 0}%</div>
                     <div class="stat-label">平均置信度</div>
                 </div>
+                <div class="stat-card">
+                    <div class="stat-value">${densityStats.avg_per_grid || '-'}</div>
+                    <div class="stat-label">平均每区域人数</div>
+                </div>
+                <div class="stat-card">
+                    ${densityBadge}
+                    <div class="stat-label" style="margin-top: 10px;">密度等级</div>
+                </div>
             `;
             
             const detectionsList = document.getElementById('detections-list');
+            
+            let densitySectionHtml = '';
+            if (density.grids && density.grids.length > 0) {
+                const gridConfig = density.grid_config || {rows: 3, cols: 3};
+                const distribution = densityStats.grid_distribution || {};
+                
+                densitySectionHtml = `
+                    <div class="density-section">
+                        <div class="density-header">
+                            <h3 style="margin: 0;">📊 区域密度分布 (${gridConfig.rows}×${gridConfig.cols})</h3>
+                            <div style="color: #a0a0a0; font-size: 0.9rem;">
+                                稀疏: ${distribution.sparse_percent || 0}% | 
+                                适中: ${distribution.moderate_percent || 0}% | 
+                                拥挤: ${distribution.crowded_percent || 0}%
+                            </div>
+                        </div>
+                        
+                        <div class="grid-container" style="grid-template-columns: repeat(${gridConfig.cols}, 1fr);">
+                            ${density.grids.map(grid => `
+                                <div class="grid-cell grid-cell-${grid.level}" title="区域 #${grid.grid_id}: ${grid.count}人, 密度等级: ${grid.level_label}">
+                                    <div class="grid-count">${grid.count}</div>
+                                    <div class="grid-label">${grid.level_label}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        
+                        <div class="distribution-bar">
+                            <div class="dist-segment" style="width: ${distribution.sparse_percent || 0}%; background: rgba(0, 255, 0, 0.6);">
+                                稀疏 ${distribution.sparse_percent || 0}%
+                            </div>
+                            <div class="dist-segment" style="width: ${distribution.moderate_percent || 0}%; background: rgba(0, 165, 255, 0.6);">
+                                适中 ${distribution.moderate_percent || 0}%
+                            </div>
+                            <div class="dist-segment" style="width: ${distribution.crowded_percent || 0}%; background: rgba(255, 77, 77, 0.6);">
+                                拥挤 ${distribution.crowded_percent || 0}%
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
             if (result.detections.length === 0) {
-                detectionsList.innerHTML = '<div style="text-align: center; color: #a0a0a0; padding: 20px;">未检测到行人</div>';
+                detectionsList.innerHTML = '<div style="text-align: center; color: #a0a0a0; padding: 20px;">未检测到行人</div>' + densitySectionHtml;
             } else {
-                detectionsList.innerHTML = result.detections.map((d, i) => `
+                detectionsList.innerHTML = result.detections.slice(0, 10).map((d, i) => `
                     <div class="detection-item">
                         <div>
                             <div><strong>行人 ${i + 1}</strong></div>
@@ -643,7 +787,7 @@
                         </div>
                         <div class="confidence-badge">${(d.confidence * 100).toFixed(1)}%</div>
                     </div>
-                `).join('');
+                `).join('') + (result.detections.length > 10 ? '<div style="text-align: center; color: #a0a0a0; padding: 15px;">... 及其他 ' + (result.detections.length - 10) + ' 个检测结果</div>' : '') + densitySectionHtml;
             }
             
             const previewContainer = document.getElementById('preview-container');
@@ -658,6 +802,14 @@
         
         function displayVideoResults(result) {
             const statsGrid = document.getElementById('stats-grid');
+            const densitySummary = result.density_summary || {};
+            
+            let densityBadge = '';
+            if (densitySummary.most_common_level) {
+                const levelClass = `density-${densitySummary.most_common_level}`;
+                densityBadge = `<div class="density-level-badge ${levelClass}">${densitySummary.most_common_label || '未知'}</div>`;
+            }
+            
             statsGrid.innerHTML = `
                 <div class="stat-card">
                     <div class="stat-value">${result.total_frames}</div>
@@ -672,17 +824,67 @@
                     <div class="stat-label">平均每帧检测数</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-value">${result.fps}</div>
-                    <div class="stat-label">帧率 (FPS)</div>
+                    ${densityBadge}
+                    <div class="stat-label" style="margin-top: 10px;">主要密度等级</div>
                 </div>
             `;
             
             const detectionsList = document.getElementById('detections-list');
+            
+            let densitySectionHtml = '';
+            if (Object.keys(densitySummary).length > 0) {
+                const avgDist = densitySummary.avg_distribution || {};
+                
+                densitySectionHtml = `
+                    <div class="density-section">
+                        <div class="density-header">
+                            <h3 style="margin: 0;">📊 视频密度统计摘要</h3>
+                            <div style="color: #a0a0a0; font-size: 0.9rem;">
+                                平均每区域: ${densitySummary.avg_density_per_frame || '-'} 人
+                            </div>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                            <div style="background: rgba(255, 255, 255, 0.03); padding: 15px; border-radius: 10px;">
+                                <div style="color: #00ff87; font-size: 1.5rem; font-weight: 700;">${avgDist.sparse || 0}%</div>
+                                <div style="color: #a0a0a0; margin-top: 5px;">稀疏区域占比</div>
+                            </div>
+                            <div style="background: rgba(255, 255, 255, 0.03); padding: 15px; border-radius: 10px;">
+                                <div style="color: #00a5ff; font-size: 1.5rem; font-weight: 700;">${avgDist.moderate || 0}%</div>
+                                <div style="color: #a0a0a0; margin-top: 5px;">适中区域占比</div>
+                            </div>
+                            <div style="background: rgba(255, 255, 255, 0.03); padding: 15px; border-radius: 10px;">
+                                <div style="color: #ff4d4d; font-size: 1.5rem; font-weight: 700;">${avgDist.crowded || 0}%</div>
+                                <div style="color: #a0a0a0; margin-top: 5px;">拥挤区域占比</div>
+                            </div>
+                        </div>
+                        
+                        <div class="distribution-bar">
+                            <div class="dist-segment" style="width: ${avgDist.sparse || 0}%; background: rgba(0, 255, 0, 0.6);">
+                                稀疏 ${avgDist.sparse || 0}%
+                            </div>
+                            <div class="dist-segment" style="width: ${avgDist.moderate || 0}%; background: rgba(0, 165, 255, 0.6);">
+                                适中 ${avgDist.moderate || 0}%
+                            </div>
+                            <div class="dist-segment" style="width: ${avgDist.crowded || 0}%; background: rgba(255, 77, 77, 0.6);">
+                                拥挤 ${avgDist.crowded || 0}%
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 15px; color: #a0a0a0; text-align: center; font-size: 0.9rem;">
+                            单帧最高密度: ${densitySummary.max_avg_single_grid || '-'} 人/区域
+                        </div>
+                    </div>
+                `;
+            }
+            
             detectionsList.innerHTML = `
                 <div style="text-align: center; color: #a0a0a0; padding: 20px;">
                     视频分辨率: ${result.resolution}<br>
-                    详细检测数据已保存到输出文件
+                    帧率: ${result.fps} FPS<br>
+                    详细检测数据已保存到输出文件，每帧均包含密度分析
                 </div>
+                ${densitySectionHtml}
             `;
             
             const previewContainer = document.getElementById('preview-container');

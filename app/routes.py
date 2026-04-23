@@ -86,6 +86,7 @@ def detect_image(filename):
             'success': True,
             'count': result['count'],
             'detections': result['detections'],
+            'density': result.get('density', {}),
             'output_filename': output_filename
         })
         
@@ -122,7 +123,8 @@ def detect_video(filename):
                     'avg_detections_per_frame': result['avg_detections_per_frame'],
                     'fps': result['fps'],
                     'resolution': result['resolution'],
-                    'output_filename': output_filename
+                    'output_filename': output_filename,
+                    'density_summary': result.get('density_summary', {})
                 }
             }
             
