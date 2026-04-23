@@ -4,6 +4,8 @@ class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'peoplecheck-secret-key'
     UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), 'uploads')
     OUTPUT_FOLDER = os.path.join(os.path.dirname(__file__), 'outputs')
+    REPORTS_FOLDER = os.path.join(os.path.dirname(__file__), 'reports')
+    DATABASE_PATH = os.path.join(os.path.dirname(__file__), 'data', 'detection_logs.db')
     MAX_CONTENT_LENGTH = 500 * 1024 * 1024
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'mp4', 'avi', 'mov', 'mkv'}
     
@@ -29,3 +31,5 @@ class Config:
     def init_app(app):
         os.makedirs(Config.UPLOAD_FOLDER, exist_ok=True)
         os.makedirs(Config.OUTPUT_FOLDER, exist_ok=True)
+        os.makedirs(Config.REPORTS_FOLDER, exist_ok=True)
+        os.makedirs(os.path.dirname(Config.DATABASE_PATH), exist_ok=True)
